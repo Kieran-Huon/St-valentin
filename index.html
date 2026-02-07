@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>💘 Une question importante…</title>
+
+  <style>
+    :root{
+      --bg1:#ffdde8;
+      --bg2:#fff3f7;
+      --card:#ffffffcc;
+      --txt:#2b2b2b;
+      --pink:#ff4d8d;
+      --pink2:#ff77a8;
+      --shadow: 0 20px 60px rgba(0,0,0,.12);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color:var(--txt);
+      background: radial-gradient(circle at 20% 10%, var(--bg2), var(--bg1));
+      overflow:hidden;
+    }
+    .hearts{
+      position:fixed; inset:0; pointer-events:none; opacity:.35;
+      background-image:
+        radial-gradient(circle at 10% 20%, rgba(255,77,141,.35) 0 8px, transparent 9px),
+        radial-gradient(circle at 80% 30%, rgba(255,119,168,.35) 0 10px, transparent 11px),
+        radial-gradient(circle at 30% 80%, rgba(255,77,141,.25) 0 6px, transparent 7px),
+        radial-gradient(circle at 70% 75%, rgba(255,119,168,.25) 0 7px, transparent 8px);
+      filter: blur(.2px);
+    }
+
+    .card{
+      width:min(760px, 92vw);
+      background:var(--card);
+      backdrop-filter: blur(10px);
+      border:1px solid rgba(255,77,141,.18);
+      border-radius:24px;
+      padding:34px 24px;
+      box-shadow: var(--shadow);
+      position:relative;
+      z-index:2;
+      text-align:center; /* ✅ centre tout le contenu */
+    }
+
+    h1{
+      margin:0 0 10px;
+      font-size: clamp(26px, 4vw, 42px);
+      line-height:1.1;
+    }
+    p{margin:10px 0 0; font-size:16px; opacity:.9}
+    .big{
+      margin-top:14px;
+      font-size: clamp(18px, 2.4vw, 22px);
+    }
+
+    .row{
+      margin-top:22px;
+      display:flex;
+      gap:12px;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:center; /* ✅ centre les boutons */
+    }
+
+    button{
+      border:0;
+      padding:14px 18px;
+      border-radius:16px;
+      font-size:18px;
+      cursor:pointer;
+      transition: transform .12s ease, box-shadow .12s ease, opacity .12s ease, filter .12s ease;
+      user-select:none;
+      box-shadow: 0 10px 22px rgba(0,0,0,.07);
+      -webkit-tap-highlight-color: transparent;
+    }
+    button:active{transform: scale(.98)}
+    .yes{
+      background: linear-gradient(135deg, var(--pink), var(--pink2));
+      color:white;
+      box-shadow: 0 12px 26px rgba(255,77,141,.25);
+    }
+    .yes:hover{transform: translateY(-1px)}
+    .no{
+      background: rgba(43,43,43,.08);
+      color:#2b2b2b;
+    }
+
+    /* Bouton Non en mode fuite */
+    .no.fleeing{
+      position: fixed;
+      z-index: 9999;
+    }
+
+    /* Overlay modal */
+    .overlay{
+      position:fixed;
+      inset:0;
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding:18px;
+      background: rgba(0,0,0,.25);
+      backdrop-filter: blur(6px);
+      z-index: 10000;
+    }
+    .overlay.show{display:flex}
+
+    /* ✅ Popup plus grand */
+    .modal{
+      width:min(760px, 96vw);   /* plus large */
+      background: rgba(255,255,255,.94);
+      border:1px solid rgba(255,77,141,.22);
+      border-radius:26px;
+      box-shadow: var(--shadow);
+      padding:22px;
+      display:flex;
+      gap:18px;
+      align-items:center;
+    }
+    .modal img{
+      width:200px;              /* image plus grande */
+      height:200px;
+      object-fit:cover;
+      border-radius:22px;
+      border:1px solid rgba(0,0,0,.08);
+      background:white;
+      flex:0 0 auto;
+    }
+    .modal .txt{
+      flex:1;
+      min-width: 0;
+      text-align:left;
+    }
+    .modal .txt h2{
+      margin:0;
+      font-size: 22px;
+    }
+    .modal .txt p{
+      margin:10px 0 0;
+      font-size: 18px;
+      opacity: .92;
+      line-height: 1.35;
+      word-wrap: break-word;
+    }
+    .modal .actions{
+      margin-top:14px;
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+
+    /* bouton OK "joli" */
+    .ok{
+      background: rgba(43,43,43,.08);
+      color:#2b2b2b;
+      padding:14px 18px;
+      border-radius:16px;
+      font-size:18px;
+    }
+
+    .toast{
+      position:fixed;
+      left:50%;
+      bottom:18px;
+      transform: translateX(-50%);
+      background: rgba(255,255,255,.92);
+      border:1px solid rgba(0,0,0,.08);
+      padding:10px 14px;
+      border-radius:999px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.12);
+      opacity:0;
+      pointer-events:none;
+      transition: opacity .2s ease, transform .2s ease;
+      z-index: 11000;
+    }
+    .toast.show{
+      opacity:1;
+      transform: translateX(-50%) translateY(-6px);
+    }
+
+    /* Responsive popup sur mobile */
+    @media (max-width: 520px){
+      .modal{flex-direction:column; text-align:center}
+      .modal .txt{text-align:center}
+      .modal img{width:220px; height:220px}
+      .modal .actions{justify-content:center}
+    }
+
+    /* Confettis */
+    canvas.confetti{
+      position:fixed; inset:0;
+      pointer-events:none;
+      z-index: 9000;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="hearts"></div>
+  <canvas class="confetti" id="confetti"></canvas>
+
+  <main class="card" id="card">
+    <h1>💌 Hey toi…</h1>
+    <p class="big">Est-ce que tu veux être <strong>ma Valentine</strong> ? 💘</p>
+
+    <div class="row">
+      <button class="yes" id="yesBtn">Ouiii 😍</button>
+      <button class="no" id="noBtn">Non 🙂</button>
+    </div>
+  </main>
+
+  <!-- Modal / overlay -->
+  <div class="overlay" id="overlay" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <img id="overlayImg" alt="gif" />
+      <div class="txt">
+        <h2 id="modalTitle">🤨 Hmm…</h2>
+        <p id="overlayText">…</p>
+        <div class="actions">
+          <button class="ok" id="okBtn">Okay 😊</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Pardon ?? 😭</div>
+
+<script>
+  const yesBtn = document.getElementById("yesBtn");
+  const noBtn  = document.getElementById("noBtn");
+  const toast  = document.getElementById("toast");
+  const card   = document.getElementById("card");
+
+  const overlay = document.getElementById("overlay");
+  const overlayImg = document.getElementById("overlayImg");
+  const overlayText = document.getElementById("overlayText");
+  const modalTitle = document.getElementById("modalTitle");
+  const okBtn = document.getElementById("okBtn");
+
+  const GIF_NO  = "assets/CatGun.gif";
+  const GIF_YES = "assets/LoveCat.gif";
+
+  const NO_THRESHOLD = 4;
+
+  function showToast(text){
+    toast.textContent = text;
+    toast.classList.add("show");
+    setTimeout(()=>toast.classList.remove("show"), 900);
+  }
+  function rand(arr){ return arr[Math.floor(Math.random() * arr.length)]; }
+  function clamp(n, min, max){ return Math.max(min, Math.min(max, n)); }
+
+  // Zone “safe” autour de la card (pas tout l’écran)
+  function getSafeArea() {
+    const cr = card.getBoundingClientRect();
+    const extraX = Math.min(100, window.innerWidth * 0.01);
+    const extraY = Math.min(100, window.innerHeight * 0.01);
+
+    let left   = cr.left   - extraX;
+    let right  = cr.right  + extraX;
+    let top    = cr.top    - extraY;
+    let bottom = cr.bottom + extraY;
+
+    const pad = 16;
+    left   = clamp(left, pad, window.innerWidth  - pad);
+    right  = clamp(right, pad, window.innerWidth  - pad);
+    top    = clamp(top, pad, window.innerHeight - pad);
+    bottom = clamp(bottom, pad, window.innerHeight - pad);
+
+    return { left, right, top, bottom };
+  }
+
+  const noPhrases = [
+    "Pardon ?? 😭",
+    "Nan nan nan nan…",
+    "Je crois que t’as missclick 😇",
+    "Le bouton Non est en grève aujourd’hui.",
+    "Hmm… essaye encore 😌",
+    "C’est un prank ? 👀",
+  ];
+
+  const noButtonTexts = [
+    "Non 🙂","Euh…","Attends…","Pardon ??","Mauvais bouton 😅",
+    "Reconsidère 😇","T’es sûre ? 😳","Impossible 😌","Ok… non 😭"
+  ];
+
+  const yesLines = [
+    
+    "Tu es officiellement ma Valentine 😏💘",
+    
+  ];
+
+  let noCount = 0;
+  let locked = false;
+  let lastPopupType = "yes"; // "yes" ou "no" (pour le bouton OK)
+
+  function moveNoButton(){
+    const area = getSafeArea();
+    const rect = noBtn.getBoundingClientRect();
+    const w = rect.width;
+    const h = rect.height;
+
+    const maxX = area.right - w;
+    const maxY = area.bottom - h;
+
+    const x = Math.floor(Math.random() * (maxX - area.left + 1)) + area.left;
+    const y = Math.floor(Math.random() * (maxY - area.top  + 1)) + area.top;
+
+    noBtn.classList.add("fleeing");
+    noBtn.style.left = clamp(x, area.left, maxX) + "px";
+    noBtn.style.top  = clamp(y, area.top,  maxY) + "px";
+  }
+
+  function resetNoButton(){
+    noBtn.classList.remove("fleeing");
+    noBtn.style.left = "";
+    noBtn.style.top  = "";
+    noBtn.textContent = "Non 🙂";
+  }
+
+  function openOverlay({ type, title, text, gifSrc }){
+    lastPopupType = type; // "yes" ou "no"
+
+    overlayImg.src = gifSrc;
+    modalTitle.textContent = title;
+    overlayText.textContent = text;
+
+    // ✅ bouton OK différent selon popup
+    if (type === "yes") okBtn.textContent = "Okay 😄";
+    else okBtn.textContent = "Okay 😅";
+
+    overlay.classList.add("show");
+    overlay.setAttribute("aria-hidden", "false");
+  }
+
+  function closeOverlay(){
+    overlay.classList.remove("show");
+    overlay.setAttribute("aria-hidden", "true");
+  }
+
+  okBtn.addEventListener("click", () => {
+    closeOverlay();
+    resetNoButton();
+    locked = false;
+  });
+
+  overlay.addEventListener("click", (e) => {
+    if (e.target === overlay) okBtn.click();
+  });
+
+  // NON
+  noBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+    if (locked) return;
+
+    noCount++;
+    noBtn.textContent = rand(noButtonTexts);
+
+    moveNoButton();
+    showToast(rand(noPhrases));
+
+    if (noCount >= NO_THRESHOLD) {
+      locked = true;
+
+      openOverlay({
+        type: "no",
+        title: "😤 Nan nan nan nan…",
+        text: "Choisis mieux 😌💘",
+        gifSrc: GIF_NO
+      });
+
+      noCount = 0;
+    }
+  });
+
+  // YES
+  yesBtn.addEventListener("click", () => {
+    if (locked) return;
+    locked = true;
+
+    openOverlay({
+      type: "yes",
+      title: "YEEEES 🎉💖",
+      text: rand(yesLines),
+      gifSrc: GIF_YES
+    });
+
+    startConfetti(1600);
+  });
+
+  window.addEventListener("resize", () => {
+    if (noBtn.classList.contains("fleeing") && !overlay.classList.contains("show")) {
+      moveNoButton();
+    }
+  });
+
+  overlayImg.onerror = () => {
+    showToast("GIF introuvable 😭 Vérifie : " + overlayImg.src);
+  };
+
+  // --- Confettis
+  const canvas = document.getElementById("confetti");
+  const ctx = canvas.getContext("2d");
+  let conf = [];
+  function resizeCanvas(){
+    canvas.width = window.innerWidth * devicePixelRatio;
+    canvas.height = window.innerHeight * devicePixelRatio;
+    ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+  }
+  window.addEventListener("resize", resizeCanvas);
+  resizeCanvas();
+
+  function spawnConfetti(n=140){
+    conf = [];
+    for(let i=0;i<n;i++){
+      conf.push({
+        x: Math.random()*window.innerWidth,
+        y: -20 - Math.random()*window.innerHeight,
+        r: 3 + Math.random()*6,
+        vx: -2 + Math.random()*4,
+        vy: 2 + Math.random()*5,
+        rot: Math.random()*Math.PI,
+        vr: -0.2 + Math.random()*0.4,
+        a: 0.8 + Math.random()*0.2
+      });
+    }
+  }
+
+  let confettiRunning = false;
+  function drawConfetti(){
+    if (!confettiRunning) return;
+    ctx.clearRect(0,0,window.innerWidth, window.innerHeight);
+
+    conf.forEach(p=>{
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vr;
+
+      ctx.save();
+      ctx.globalAlpha = p.a;
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillRect(-p.r, -p.r/2, p.r*2, p.r);
+      ctx.restore();
+
+      if (p.y > window.innerHeight + 30) {
+        p.y = -20;
+        p.x = Math.random()*window.innerWidth;
+      }
+    });
+
+    requestAnimationFrame(drawConfetti);
+  }
+
+  function startConfetti(ms=1500){
+    spawnConfetti(160);
+    confettiRunning = true;
+    drawConfetti();
+    setTimeout(()=>{
+      confettiRunning = false;
+      ctx.clearRect(0,0,window.innerWidth, window.innerHeight);
+    }, ms);
+  }
+</script>
+</body>
+</html>
